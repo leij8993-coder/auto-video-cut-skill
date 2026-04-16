@@ -1,0 +1,20 @@
+{
+  "clips": [
+    {
+      "label": "future-currency-is-wattage",
+      "start": 602.4,
+      "end": 712.4,
+      "duration": 110.0,
+      "headline": "未来真正的货币",
+      "subheadline": "可能是能源"
+    },
+    {
+      "label": "robot-surgeons-in-years",
+      "start": 1332.5,
+      "end": 1509.2,
+      "duration": 176.7,
+      "headline": "5年内机器人做手术",
+      "subheadline": "可能比人类医生更强"
+    }
+  ]
+}

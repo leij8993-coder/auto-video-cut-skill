@@ -1,0 +1,4 @@
+interface:
+  display_name: "Douyin Video Pipeline"
+  short_description: "Split a long video into multiple clean Douyin-ready shorts."
+  default_prompt: "Use $douyin-video-pipeline to turn this long local video into multiple clean vertical short videos."
