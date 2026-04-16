@@ -1,170 +1,165 @@
-# Douyin Video Pipeline
+# 抖音视频剪辑.skill
+将一段长访谈、播客、演讲或圆桌对话，批量处理成适合抖音发布的优质短视频。
 
-Turn one long interview, podcast, speech, or panel into a batch of clean Douyin-ready short videos.
+本项目为追求**先量产、后精修**的内容创作者，封装了一套实用的基础工作流：
+- 对长视频进行自动字幕转录
+- 挖掘适合做成短视频的高光片段
+- 批量导出候选剪辑片段
+- 封装为标准 `1080×1920` 竖版视频
+- 标题字幕避开抖音顶部UI和人物主体区域
 
-This project packages a practical first-pass workflow for creators who want volume first, polish second:
+---
 
-- transcribe long-form video
-- discover strong short-form moments
-- batch export candidate clips
-- package them into clean `1080x1920` vertical videos
-- keep headline overlays out of Douyin's top UI and out of the main subject area
+## 项目背景
+市面上大多数长视频转短视频工具都言过其实。本项目采用更务实的思路：
+- 保持流水线简洁可用
+- 让成片便于批量审阅
+- 面向可重复的规模化生产做优化
+- 保留后续精修、加字幕、做钩子、设计封面的空间
 
-## Why This Exists
+尤其适合：想把一条长视频快速拆成多条可发布短视频，又不想从零搭建完整剪辑系统的场景。
 
-Most long-video-to-short-video tools overpromise and underdeliver. This repo takes a more useful approach:
+---
 
-- keep the pipeline simple
-- make outputs easy to review in bulk
-- optimize for repeatable production
-- leave room for later refinement, captions, hooks, and cover design
+## 功能亮点
+- 基于 `faster-whisper` 转录，输出结构化JSON字幕
+- 通过启发式规则对信息密度高的片段进行打分排序
+- 基于 `ffmpeg` 实现批量剪辑
+- 适配抖音风格的竖版成片封装
+- 中文标题字幕采用更安全的屏幕位置
+- 提供兼容 Codex 的 `SKILL.md`，可直接作为可复用技能使用
 
-It is especially useful when you want to quickly spread one long source video into many publishable short clips without building a full editing system from scratch.
+---
 
-## What You Get
+## 成片风格
+竖版渲染已按发布标准调好参数：
+- 输出尺寸：`1080×1920` 竖屏
+- 全屏模糊背景
+- 主视频居中保留原始画面
+- 中文标题区块避开抖音顶部UI区域
+- 标题贴近视频主体，引导性更强
+- 默认不硬嵌字幕
 
-- `faster-whisper` transcription into structured JSON
-- heuristic clip ranking for information-dense moments
-- batch cutting with `ffmpeg`
-- clean vertical packaging for Douyin-style publishing
-- Chinese title overlays with a safer screen position
-- a Codex-compatible `SKILL.md` so the same workflow can be reused as a skill
+---
 
-## Output Style
-
-The vertical renderer is tuned for a practical publishing baseline:
-
-- `1080x1920` portrait output
-- blurred full-screen background
-- main video centered and preserved
-- Chinese title block placed below the Douyin top UI
-- title visually close to the video for guidance
-- no subtitle burn-in by default
-
-## Repo Structure
-
+## 项目结构
 ```text
 douyin-video-pipeline/
-|-- SKILL.md
-|-- README.md
-|-- LICENSE
-|-- pyproject.toml
-|-- requirements.txt
-|-- .gitignore
-|-- agents/
-|   `-- openai.yaml
-|-- examples/
-|   `-- curated_clips.example.json
-`-- scripts/
-    |-- run_pipeline.py
-    |-- transcribe_video.py
-    |-- suggest_clips.py
-    |-- export_clips.py
-    `-- render_optimized_shorts.py
+├── SKILL.md            # 技能说明（Codex 用）
+├── README.md           # 项目说明
+├── LICENSE             # 开源协议
+├── pyproject.toml      # 项目元信息
+├── requirements.txt    # 依赖清单
+├── .gitignore          # Git 忽略文件
+├── agents/
+│   └── openai.yaml     # Agent 配置
+├── examples/
+│   └── curated_clips.example.json  # 剪辑片段示例
+└── scripts/
+    ├── run_pipeline.py            # 主流水线入口
+    ├── transcribe_video.py         # 视频转录
+    ├── suggest_clips.py           # 片段推荐
+    ├── export_clips.py            # 片段导出
+    └── render_optimized_shorts.py # 竖版成片渲染
 ```
 
-## Quick Start
+---
 
-### 1. Install dependencies
+## 快速开始
 
+### 1. 安装依赖
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 ```
 
-### 2. Run the first-pass pipeline
-
+### 2. 运行基础流水线
 ```powershell
 python .\scripts\run_pipeline.py "D:\videos\long-video.mp4" --project-dir ".\demo-output"
 ```
 
-This generates:
+会生成：
+- `demo-output\transcript.json`：字幕文件
+- `demo-output\clip_suggestions.json`：片段推荐
+- `demo-output\clips\`：原始片段文件夹
 
-- `demo-output\transcript.json`
-- `demo-output\clip_suggestions.json`
-- `demo-output\clips\`
+### 3. 人工筛选优质片段
+参考 `examples/curated_clips.example.json` 的格式，将推荐片段整理成 `curated_clips.json`。
 
-### 3. Curate the best segments
+每条剪辑需包含：
+- `label`：标签
+- `start`：开始时间
+- `end`：结束时间
+- `duration`：时长
+- `headline`：主标题
+- `subheadline`：副标题
 
-Take the suggestions and turn them into a `curated_clips.json` using the shape in [examples/curated_clips.example.json](./examples/curated_clips.example.json).
-
-Each curated clip should contain:
-
-- `label`
-- `start`
-- `end`
-- `duration`
-- `headline`
-- `subheadline`
-
-### 4. Render clean vertical outputs
-
+### 4. 渲染最终竖版成片
 ```powershell
 python .\scripts\render_optimized_shorts.py "D:\videos\long-video.mp4" ".\demo-output\transcript.json" ".\demo-output\curated_clips.json" --output-dir ".\demo-output\optimized_shorts"
 ```
 
-If you want burned subtitles:
-
+如需硬嵌字幕：
 ```powershell
 python .\scripts\render_optimized_shorts.py "D:\videos\long-video.mp4" ".\demo-output\transcript.json" ".\demo-output\curated_clips.json" --output-dir ".\demo-output\optimized_shorts" --with-subtitles
 ```
 
-## Script Overview
+---
 
+## 脚本说明
 ### `scripts/run_pipeline.py`
-
-One command to run transcription, suggestion generation, and source clip export.
+单命令完成：转录 → 片段推荐 → 原始片段导出全流程。
 
 ### `scripts/transcribe_video.py`
-
-Uses `faster-whisper` to produce timestamped transcript JSON with segment and word timing data.
+使用 `faster-whisper` 生成带时间轴的JSON字幕，包含段落与单词级时间戳。
 
 ### `scripts/suggest_clips.py`
-
-Scores transcript ranges with simple heuristics such as keyword density, pacing, and duration fit.
+根据关键词密度、语速、时长适配度等规则对片段进行打分。
 
 ### `scripts/export_clips.py`
-
-Cuts the top suggested ranges into standalone source clips.
+将高分推荐片段批量剪切成独立视频。
 
 ### `scripts/render_optimized_shorts.py`
+渲染竖版成片，支持标题叠加与可选硬字幕。
 
-Renders portrait outputs with title overlays and optional burned subtitles.
+---
 
-## Example Use Cases
+## 典型使用场景
+- 把90分钟访谈剪成 10～20 条短视频
+- 将创始人播客拆成主题化社交短内容
+- 把直播录播处理成可直接发布的初版素材
+- 围绕嘉宾对话搭建轻量化内容生产流水线
 
-- turn a 90-minute interview into 10 to 20 short videos
-- process founder podcasts into topic-based social clips
-- turn recorded livestreams into first-pass publishable assets
-- build a lightweight content factory around guest conversations
+---
 
-## Use As A Codex Skill
+## 作为 Codex 技能使用
+本项目可直接作为 Codex 技能使用：
+1. 将整个文件夹复制到你的 Codex 技能目录
+2. 保留文件夹名：`douyin-video-pipeline`
+3. 需要将本地长视频拆成多条短视频时直接调用
 
-This repo also doubles as a Codex skill.
+技能入口与使用说明见 `SKILL.md`。
 
-1. Copy the whole folder into your Codex skills directory.
-2. Keep the folder name as `douyin-video-pipeline`.
-3. Invoke it when you want to split a long local video into multiple short clips.
+---
 
-The skill entrypoint and guidance live in [SKILL.md](./SKILL.md).
+## 局限性
+- 片段打分基于启发式规则，不具备语义理解能力
+- 标题文案仍需人工判断优化
+- 不包含人脸追踪与智能重新构图
+- 默认字体面向Windows系统
+- 多语言与中文语音识别效果取决于模型与音源质量
 
-## Limitations
+---
 
-- clip ranking is heuristic, not semantic understanding
-- title copy still depends on manual judgment
-- face tracking and smart reframing are not included
-- the default fonts target Windows
-- multilingual and Chinese ASR quality depends on model choice and source quality
+## 后续规划思路
+- 结合话题切换与爆款钩子检测优化片段打分
+- 自动生成中文标题建议
+- 智能封面生成
+- 基于人脸的智能画面裁剪
+- 自动生成标题、标签、首评发布包
 
-## Roadmap Ideas
+---
 
-- better clip scoring with topic shifts and hook detection
-- automatic Chinese title suggestions
-- smart cover generation
-- face-aware reframing
-- publish-pack generation for titles, hashtags, and first comments
-
-## License
-
-MIT
+## 开源协议
+MIT 协议
